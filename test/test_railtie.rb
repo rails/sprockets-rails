@@ -1,3 +1,4 @@
+require 'logger'
 require 'active_support'
 require 'active_support/testing/isolation'
 require 'minitest/autorun'
@@ -57,6 +58,8 @@ class TestRailtie < TestBoot
   def setup
     require 'sprockets/railtie'
     super
+
+    @app.config.assets.configure { |env| env.cache = Sprockets::Cache::MemoryStore.new(50.megabytes) }
 
     # sprockets-4.0.0.beta8 does not like 'rake assets:clobber' when this directory does not exist
     Dir.chdir(app.root) do
@@ -138,6 +141,18 @@ class TestRailtie < TestBoot
     app.initialize!
 
     assert_match(/No asset resolver configured/, log.string)
+  end
+
+  def test_does_not_warn_when_an_asset_resolver_is_configured
+    log = StringIO.new
+    app.config.logger = Logger.new(log)
+    app.configure do
+      config.assets.resolve_with = [:environment]
+    end
+
+    app.initialize!
+
+    refute_match(/No asset resolver configured/, log.string)
   end
 
   def test_copies_paths
@@ -346,7 +361,9 @@ class TestRailtie < TestBoot
   end
 
   def test_task_precompile
+    original_prefix = app.config.assets.prefix
     app.configure do
+      config.assets.prefix = "/precompile-assets"
       config.assets.paths << FIXTURES_PATH
       config.assets.precompile += ["foo.js", "url.css"]
     end
@@ -365,16 +382,20 @@ class TestRailtie < TestBoot
     end
     assert File.exist?(path)
     url_css_path = File.join(app.assets_manifest.dir, Rails.application.assets['url.css'].digest_path)
-    assert_match(%r{/assets/logo-#{Rails.application.assets['logo.png'].etag}.png}, File.read(url_css_path))
+    assert_match(%r{#{Regexp.escape(app.config.assets.prefix)}/logo-#{Rails.application.assets['logo.png'].etag}.png}, File.read(url_css_path))
 
     silence_stderr do
       Rake.application['assets:clobber'].execute
     end
     refute File.exist?(path)
+  ensure
+    app.config.assets.prefix = original_prefix
   end
 
   def test_task_precompile_compile_false
+    original_prefix = app.config.assets.prefix
     app.configure do
+      config.assets.prefix = "/compile-false-assets"
       config.assets.compile = false
       config.assets.paths << FIXTURES_PATH
       config.assets.precompile += ["foo.js"]
@@ -398,6 +419,8 @@ class TestRailtie < TestBoot
       Rake.application['assets:clobber'].execute
     end
     refute File.exist?(path)
+  ensure
+    app.config.assets.prefix = original_prefix
   end
 
   def test_direct_build_environment_call
