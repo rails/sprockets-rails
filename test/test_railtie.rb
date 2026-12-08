@@ -1,6 +1,7 @@
 require 'active_support'
 require 'active_support/testing/isolation'
 require 'minitest/autorun'
+require 'stringio'
 
 Minitest::Test = MiniTest::Unit::TestCase unless defined?(Minitest::Test)
 
@@ -124,6 +125,19 @@ class TestRailtie < TestBoot
 
     # Resolves against environment only
     assert_equal [ :environment ], app.config.assets.resolve_with
+  end
+
+  def test_warns_when_no_asset_resolver_is_configured
+    log = StringIO.new
+    app.config.logger = Logger.new(log)
+    app.configure do
+      config.assets.compile = false
+      config.assets.digest = false
+    end
+
+    app.initialize!
+
+    assert_match(/No asset resolver configured/, log.string)
   end
 
   def test_copies_paths
