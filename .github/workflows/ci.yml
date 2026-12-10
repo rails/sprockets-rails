@@ -32,8 +32,6 @@ jobs:
           - ruby: 3.2
             gemfile: "gemfiles/Gemfile.rails-8.0-sprockets-4"
 
-          - ruby: 3.2
-            gemfile: Gemfile
           - ruby: 3.3
             gemfile: Gemfile
           - ruby: head
