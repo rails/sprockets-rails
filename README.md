@@ -114,21 +114,22 @@ When this option is enabled, sprockets-rails will register a CSS postprocessor t
 
 **`config.assets.resolve_with`**
 
-A list of `:environment` and `:manifest` symbols that defines the order that
-we try to find assets: manifest first, environment second? Manifest only?
+A list of `:environment` and `:manifest` symbols that defines the order in which
+we try to find assets.
 
-By default, we check the manifest first if asset digests are enabled and debug
-is not enabled, then we check the environment if compiling is enabled:
+By default, we add `:manifest` first if asset digests are enabled and debug is
+not enabled, then add `:environment` if compiling is enabled:
 ```
-# Dev where debug is true, or digests are disabled
+# Debug is enabled or digests are disabled, and compiling is enabled.
 %i[ environment ]
 
-# Dev default, or production with compile enabled.
+# Digests and compiling are enabled, and debug is disabled.
 %i[ manifest environment ]
 
-# Production default.
+# Digests are enabled, and debug and compiling are disabled.
 %i[ manifest ]
 ```
+For example, when `config.assets.debug` is enabled and compiling is enabled, the default is `%i[ environment ]`.
 If the resolver list is empty (e.g. if debug is true and compile is false), the standard rails public path resolution will be used.
 
 **`config.assets.check_precompiled_asset`**
