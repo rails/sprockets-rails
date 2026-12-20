@@ -238,6 +238,12 @@ module Sprockets
         config.assets.resolve_with << :environment if config.assets.compile
       end
 
+      if config.assets.resolve_with.empty?
+        message = "No asset resolver configured. Set config.assets.resolve_with to include " \
+                  ":manifest or :environment."
+        (config.logger || Rails.logger).warn message
+      end
+
       ActionDispatch::Routing::RouteWrapper.class_eval do
         class_attribute :assets_prefix
 
