@@ -116,7 +116,7 @@ module Sprockets
       end
     end
 
-    initializer :asset_url_processor do |app|
+    initializer :asset_url_processor, after: :load_config_initializers do |app|
       if app.config.assets.resolve_assets_in_css_urls
         Sprockets.register_postprocessor "text/css", ::Sprockets::Rails::AssetUrlProcessor
       end

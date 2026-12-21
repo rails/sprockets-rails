@@ -440,6 +440,26 @@ class TestRailtie < TestBoot
     refute_includes Sprockets.postprocessors['text/css'], Sprockets::Rails::AssetUrlProcessor
   end
 
+  def test_resolve_assets_in_css_urls_when_false_in_initializer_avoids_registering_postprocessor
+    root = File.join(ROOT, "initializer_app")
+    FileUtils.mkdir_p(File.join(root, "app/assets/config"))
+    FileUtils.mkdir_p(File.join(root, "config/initializers"))
+    FileUtils.mkdir_p(File.join(root, "tmp/cache/assets/sprockets"))
+    File.write(File.join(root, "app/assets/config/manifest.js"), "")
+    File.write(
+      File.join(root, "config/initializers/assets.rb"),
+      "Rails.application.config.assets.resolve_assets_in_css_urls = false\n"
+    )
+    app.config.root = root
+
+    app.initialize!
+
+    assert_equal false, app.config.assets.resolve_assets_in_css_urls
+    refute_includes Sprockets.postprocessors['text/css'], Sprockets::Rails::AssetUrlProcessor
+  ensure
+    FileUtils.rm_rf(root)
+  end
+
   private
     def action_view
       ActionView::Base.new(ActionView::LookupContext.new([]), {}, nil)
