@@ -9,6 +9,11 @@ module Sprockets
       class AssetNotFound < StandardError; end
       class AssetNotPrecompiled < StandardError; end
 
+      # Raised only for lookups that treat non-precompiled assets as missing
+      # (for example importmap-rails resolving pins). Regular helpers continue
+      # to raise AssetNotPrecompiledError.
+      class NonPrecompiledAssetNotFound < AssetNotFound; end
+
       class AssetNotPrecompiledError < AssetNotPrecompiled
         include Sprockets::Rails::Utils
         def initialize(source)
@@ -77,7 +82,16 @@ module Sprockets
       def compute_asset_path(path, options = {})
         debug = options[:debug]
 
-        if asset_path = resolve_asset_path(path, debug)
+        asset_path =
+          begin
+            resolve_asset_path(path, debug)
+          rescue AssetNotPrecompiledError => error
+            raise error unless options[:_sprockets_asset_lookup]
+
+            raise NonPrecompiledAssetNotFound, error.message
+          end
+
+        if asset_path
           File.join(assets_prefix || "/", legacy_debug_path(asset_path, debug))
         else
           message =  "The asset #{ path.inspect } is not present in the asset pipeline.\n"
@@ -91,6 +105,18 @@ module Sprockets
 
             Sprockets::Rails.deprecator.warn(message, caller_locations)
           end
+          super
+        end
+      end
+
+      # Asset resolvers such as importmap-rails call path_to_asset without options
+      # to look up pins. Treat non-precompiled assets as missing for that lookup so
+      # resolvers can skip them without making all AssetNotPrecompiled errors an
+      # AssetNotFound.
+      def path_to_asset(source, options = {})
+        if options.empty?
+          asset_path(source, { _sprockets_asset_lookup: true })
+        else
           super
         end
       end
