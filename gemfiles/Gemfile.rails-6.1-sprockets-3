@@ -4,3 +4,5 @@ gemspec path: '..'
 gem 'actionpack', '~> 6.1.0'
 gem 'railties', '~> 6.1.0'
 gem 'sprockets', '~> 3.0'
+# Sprockets 3 calls JSON.parse with the removed create_additions keyword.
+gem 'json', '< 3'

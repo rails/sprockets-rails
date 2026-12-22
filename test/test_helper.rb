@@ -1,3 +1,4 @@
+require 'logger'
 require 'minitest/autorun'
 
 require 'action_view'
@@ -898,6 +899,72 @@ class PrecompiledAssetHelperTest < HelperTest
   def test_javascript_precompile_throws_the_descriptive_error
     assert_raises(Sprockets::Rails::Helper::AssetNotPrecompiledError) do
       @view.javascript_include_tag("not_precompiled")
+    end
+  end
+
+  def test_not_precompiled_asset_path_is_not_rescuable_as_asset_not_found
+    error = assert_raises(Sprockets::Rails::Helper::AssetNotPrecompiledError) do
+      @view.asset_path("not_precompiled.css")
+    end
+
+    assert_kind_of Sprockets::Rails::Helper::AssetNotPrecompiled, error
+    refute_kind_of Sprockets::Rails::Helper::AssetNotFound, error
+  end
+
+  def test_rescue_asset_not_precompiled_catches_not_precompiled_asset_path
+    rescued = false
+
+    begin
+      @view.asset_path("not_precompiled.css")
+    rescue Sprockets::Rails::Helper::AssetNotPrecompiled
+      rescued = true
+    end
+
+    assert rescued
+  end
+
+  def test_rescue_asset_not_found_does_not_catch_not_precompiled_asset_path
+    assert_raises(Sprockets::Rails::Helper::AssetNotPrecompiledError) do
+      begin
+        @view.asset_path("not_precompiled.css")
+      rescue Sprockets::Rails::Helper::AssetNotFound
+        flunk "AssetNotFound must not catch AssetNotPrecompiledError"
+      end
+    end
+  end
+
+  def test_rescue_asset_not_found_catches_missing_asset_path
+    @view.unknown_asset_fallback = false
+
+    assert_raises(Sprockets::Rails::Helper::AssetNotFound) do
+      @view.asset_path("does_not_exist.css")
+    end
+  end
+
+  def test_path_to_asset_lookup_signal_for_not_precompiled_asset
+    error = assert_raises(Sprockets::Rails::Helper::NonPrecompiledAssetNotFound) do
+      @view.path_to_asset("not_precompiled.css")
+    end
+
+    assert_kind_of Sprockets::Rails::Helper::AssetNotFound, error
+    assert_match "not declared to be precompiled", error.message
+  end
+
+  def test_rescue_asset_not_found_catches_not_precompiled_lookup_signal
+    rescued = false
+
+    begin
+      @view.path_to_asset("not_precompiled.css")
+    rescue Sprockets::Rails::Helper::AssetNotFound
+      rescued = true
+    end
+
+    assert rescued
+  end
+
+  def test_path_to_asset_with_options_keeps_asset_not_precompiled_error
+    assert_raises(Sprockets::Rails::Helper::AssetNotPrecompiledError) do
+      @view.path_to_asset("not_precompiled.css", type: :stylesheet)
     end
   end
 

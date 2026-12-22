@@ -134,7 +134,7 @@ If the resolver list is empty (e.g. if debug is true and compile is false), the 
 
 **`config.assets.check_precompiled_asset`**
 
-When enabled, an exception is raised for missing assets. This option is enabled by default.
+When enabled, an exception is raised for missing assets. This option is enabled by default. Regular asset helpers raise `Sprockets::Rails::Helper::AssetNotPrecompiledError` for non-precompiled assets. `path_to_asset` lookups without options, as used by importmap-rails to resolve pins, raise `Sprockets::Rails::Helper::NonPrecompiledAssetNotFound`, an `AssetNotFound` subclass, so resolvers can skip non-precompiled pins.
 
 ## Complementary plugins
 

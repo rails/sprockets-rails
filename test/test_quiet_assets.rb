@@ -1,3 +1,4 @@
+require 'logger'
 require 'active_support'
 require 'active_support/testing/isolation'
 require 'active_support/log_subscriber/test_helper'
@@ -45,9 +46,17 @@ class TestQuietAssets < Minitest::Test
   end
 
   def test_logger_does_not_respond_to_silence
-    ::Rails.logger.stub :respond_to?, false do
-      assert_raises(Sprockets::Rails::LoggerSilenceError) { middleware.call("PATH_INFO" => "/assets/stylesheets/application.css") }
+    logger = Object.new
+    logger.define_singleton_method(:respond_to?) do |name, *args|
+      name == :silence ? false : super(name, *args)
     end
+
+    original_logger = Rails.logger
+    Rails.logger = logger
+
+    assert_raises(Sprockets::Rails::LoggerSilenceError) { middleware.call("PATH_INFO" => "/assets/stylesheets/application.css") }
+  ensure
+    Rails.logger = original_logger
   end
 
   private
