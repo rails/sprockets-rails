@@ -1,3 +1,4 @@
+require 'logger'
 require 'minitest/autorun'
 require 'sprockets/railtie'
 
